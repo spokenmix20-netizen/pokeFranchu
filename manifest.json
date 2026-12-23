@@ -1,0 +1,10 @@
+{
+  "name": "Pokémon 64 — Aventura Pokédex",
+  "short_name": "Pokémon 64",
+  "description": "Juego 3D estilo 64 bits con los 151 Pokémon de la primera generación.",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#ef4444"
+}

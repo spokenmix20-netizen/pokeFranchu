@@ -1,0 +1,9 @@
+{
+  "appId": "com.pokemon64.pokedex",
+  "appName": "Pokemon 64",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#0f172a"
+  }
+}

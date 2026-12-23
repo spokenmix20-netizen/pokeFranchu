@@ -1,0 +1,17 @@
+{
+  "name": "pokemon-64-pokedex",
+  "version": "1.0.0",
+  "description": "Videojuego Pokémon 64 - Primera Generación (151 Pokémon) empaquetado para Android con Capacitor",
+  "private": true,
+  "scripts": {
+    "prepare:www": "node -e \"const fs=require('fs'),p=require('path');fs.rmSync('www',{recursive:true,force:true});fs.mkdirSync('www',{recursive:true});for(const item of ['index.html','styles.css','manifest.json','data','js']){if(fs.existsSync(item))fs.cpSync(item,p.join('www',item),{recursive:true});}\"",
+    "cap:sync": "npm run prepare:www && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}

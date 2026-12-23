@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#ef4444" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Pokémon 64 — Aventura Pokédex (151)</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Main 3D Canvas -->
+  <canvas id="gameCanvas" aria-label="Mundo 3D estilo 64 bits"></canvas>
+
+  <!-- Retro Screen Flash for Wild Encounters -->
+  <div id="encounterFlash" class="encounter-flash hidden"></div>
+
+  <!-- Title / Start Overlay -->
+  <div id="titleScreen" class="title-screen">
+    <div class="title-card">
+      <div class="n64-badge">64-BIT EDITION</div>
+      <h1 class="game-logo">
+        <span class="logo-poke">POKÉMON</span>
+        <span class="logo-64">64</span>
+      </h1>
+      <p class="title-subtitle">Aventura Pokédex • Los 151 de Kanto</p>
+      <div class="title-features">
+        <span class="chip">🏙️ Ciudades</span>
+        <span class="chip">🌲 Bosques</span>
+        <span class="chip">🏖️ Playas</span>
+        <span class="chip">🪨 Cuevas</span>
+        <span class="chip">🪦 Cementerio</span>
+        <span class="chip">🌋 Montañas</span>
+      </div>
+      <button id="btnStart" class="btn-n64 btn-primary btn-lg">
+        ▶ JUGAR AHORA
+      </button>
+      <button id="btnContinue" class="btn-n64 btn-secondary hidden">
+        ↺ CONTINUAR (<span id="continueCount">0</span>/151)
+      </button>
+      <div class="controls-hint">
+        <span><kbd>W A S D</kbd> o <kbd>↑ ↓ ← →</kbd> Caminar</span>
+        <span><kbd>Espacio</kbd> Saltar</span>
+        <span><kbd>E</kbd> Buscar</span>
+        <span><kbd>P</kbd> Pokédex</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-Game HUD -->
+  <div id="hud" class="hud hidden">
+    <!-- Top Left: Current Zone & Habitat Progress -->
+    <div class="hud-panel hud-zone">
+      <div class="zone-header">
+        <span id="zoneIcon" class="zone-icon">🏙️</span>
+        <div>
+          <div id="zoneName" class="zone-name">Pueblo Paleta</div>
+          <div id="zoneTag" class="zone-tag">Ciudad Inicial</div>
+        </div>
+      </div>
+      <div class="zone-progress-wrap">
+        <div class="zone-progress-bar">
+          <div id="zoneProgressFill" class="zone-progress-fill"></div>
+        </div>
+        <span id="zoneProgressText" class="zone-progress-text">0/20</span>
+      </div>
+    </div>
+
+    <!-- Top Center: Corridor Minimap Bar -->
+    <div class="hud-panel hud-minimap" title="Haz clic en un hábitat para viajar rápido">
+      <div class="minimap-track" id="minimapTrack">
+        <div class="minimap-player" id="minimapPlayer"></div>
+      </div>
+      <div class="minimap-labels" id="minimapButtons"></div>
+    </div>
+
+    <!-- Top Right: Pokédex Counter & Controls -->
+    <div class="hud-right">
+      <button id="btnOpenDex" class="hud-panel hud-dex-btn" title="Abrir Pokédex (P)">
+        <span class="pokeball-icon"></span>
+        <div class="dex-btn-text">
+          <span class="dex-label">POKÉDEX</span>
+          <span id="hudDexCount" class="dex-count">0 / 151</span>
+        </div>
+      </button>
+      <div class="hud-mini-actions">
+        <button id="btnSound" class="hud-icon-btn" title="Activar/Silenciar sonido">🔊</button>
+        <button id="btnResMode" class="hud-icon-btn" title="Cambiar modo N64 / HD">N64</button>
+        <button id="btnMapJump" class="hud-icon-btn" title="Viajar a un hábitat">🗺️</button>
+      </div>
+    </div>
+
+    <!-- Zone Transition Banner -->
+    <div id="zoneBanner" class="zone-banner hidden">
+      <div id="zoneBannerSub" class="zone-banner-sub">LLEGASTE A</div>
+      <div id="zoneBannerTitle" class="zone-banner-title">Bosque Verde</div>
+    </div>
+
+    <!-- Toast notification -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Bottom Center: Context Action Prompt -->
+    <div id="actionPrompt" class="action-prompt hidden">
+      <button id="btnInteract" class="btn-interact">
+        <kbd>E</kbd>
+        <span id="actionIcon">🌿</span>
+        <span id="actionLabel">Buscar en Arbusto</span>
+      </button>
+      <div id="actionHint" class="action-hint">✨ ¡Se mueve algo adentro!</div>
+    </div>
+
+    <!-- Touch / On-Screen Controls -->
+    <div id="touchControls" class="touch-controls">
+      <div class="dpad">
+        <button class="dpad-btn dpad-up" data-key="ArrowUp">▲</button>
+        <button class="dpad-btn dpad-left" data-key="ArrowLeft">◀</button>
+        <button class="dpad-btn dpad-right" data-key="ArrowRight">▶</button>
+        <button class="dpad-btn dpad-down" data-key="ArrowDown">▼</button>
+      </div>
+      <div class="action-pad">
+        <button class="pad-circle pad-jump" id="btnTouchJump">SALTAR</button>
+        <button class="pad-circle pad-search" id="btnTouchSearch">BUSCAR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fast Travel Habitat Modal -->
+  <div id="mapModal" class="modal-overlay hidden">
+    <div class="modal-box map-box">
+      <div class="modal-head">
+        <h2>🗺️ Mapa de Kanto</h2>
+        <button class="btn-close" data-close="mapModal">✕</button>
+      </div>
+      <p class="map-subtitle">Camina libremente o viaja directo a cualquier ciudad o hábitat.</p>
+      <div id="habitatGrid" class="habitat-grid"></div>
+    </div>
+  </div>
+
+  <!-- Wild Encounter 2-Step Quiz Modal -->
+  <div id="quizModal" class="modal-overlay hidden">
+    <div class="modal-box quiz-box">
+      <div class="quiz-topbar">
+        <div class="quiz-steps">
+          <span id="stepNamePill" class="step-pill active">1. Nombre</span>
+          <span class="step-arrow">➜</span>
+          <span id="stepTypePill" class="step-pill">2. Tipo</span>
+          <span class="step-arrow">➜</span>
+          <span id="stepSavePill" class="step-pill">3. Pokédex</span>
+        </div>
+        <button id="btnFlee" class="btn-flee" title="Dejar ir y seguir caminando">Huir ✕</button>
+      </div>
+
+      <div class="quiz-body">
+        <!-- Left: Pokémon Artwork Frame -->
+        <div class="quiz-art-panel" id="quizArtPanel">
+          <div class="art-bg-ring"></div>
+          <div class="art-spot-badge" id="quizSpotBadge">🌿 Arbusto • Bosque Verde</div>
+          <div class="art-image-wrap">
+            <img id="quizImage" class="quiz-image" alt="Pokémon encontrado" />
+            <div id="quizFallback" class="quiz-fallback hidden">
+              <div class="fallback-ball"></div>
+              <div id="quizFallbackText" class="fallback-text">?</div>
+            </div>
+          </div>
+          <div id="quizRevealPlate" class="reveal-plate hidden">
+            <span id="quizRevealId" class="reveal-id">#001</span>
+            <span id="quizRevealName" class="reveal-name">Bulbasaur</span>
+          </div>
+          <div id="quizNewBadge" class="new-badge hidden">¡NUEVO!</div>
+        </div>
+
+        <!-- Right: Question & 4 Options -->
+        <div class="quiz-question-panel">
+          <div id="quizStepBadge" class="quiz-step-badge">¡Un Pokémon salvaje apareció!</div>
+          <h2 id="quizQuestion" class="quiz-question">¿Cuál es el nombre de este Pokémon?</h2>
+          <p id="quizSubHint" class="quiz-subhint"></p>
+
+          <div id="quizOptions" class="quiz-options"></div>
+
+          <div id="quizFeedback" class="quiz-feedback hidden"></div>
+
+          <!-- Step 3: Caught Summary -->
+          <div id="quizCaughtCard" class="caught-card hidden">
+            <div class="caught-title">🎉 ¡Registrado en tu Pokédex!</div>
+            <div id="caughtTypes" class="caught-types"></div>
+            <p id="caughtTip" class="caught-tip"></p>
+            <div class="caught-stats">
+              <span>Progreso Pokédex: <strong id="caughtDexTotal">1/151</strong></span>
+              <span>Racha aciertos: <strong id="caughtStreak">1</strong></span>
+            </div>
+            <div class="caught-actions">
+              <button id="btnCaughtContinue" class="btn-n64 btn-primary">▶ Seguir caminando</button>
+              <button id="btnCaughtDex" class="btn-n64 btn-secondary">📖 Ver Pokédex</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pokédex Modal -->
+  <div id="dexModal" class="modal-overlay hidden">
+    <div class="modal-box dex-box">
+      <div class="dex-header">
+        <div class="dex-title-wrap">
+          <span class="pokeball-icon lg"></span>
+          <div>
+            <h2>POKÉDEX DE KANTO</h2>
+            <div class="dex-sub">
+              Capturados: <strong id="dexTotalCount">0</strong> / 151
+              (<span id="dexPercent">0%</span>) •
+              Racha: <strong id="dexStreak">0</strong>
+            </div>
+          </div>
+        </div>
+        <button class="btn-close" data-close="dexModal">✕</button>
+      </div>
+
+      <div class="dex-progress-bar">
+        <div id="dexProgressFill" class="dex-progress-fill"></div>
+      </div>
+
+      <div class="dex-filters">
+        <div class="filter-group">
+          <button class="filter-btn active" data-filter="all">Todos (151)</button>
+          <button class="filter-btn" data-filter="caught">Capturados</button>
+          <button class="filter-btn" data-filter="missing">Faltantes</button>
+        </div>
+        <select id="dexHabitatFilter" class="dex-select">
+          <option value="all">Todos los hábitats</option>
+        </select>
+        <input id="dexSearch" class="dex-input" type="search" placeholder="Buscar nombre o #..." />
+      </div>
+
+      <div id="dexGrid" class="dex-grid"></div>
+
+      <div class="dex-footer">
+        <span class="dex-tip">💡 Los Pokémon faltantes muestran el hábitat y lugar donde buscarlos.</span>
+        <button id="btnResetDex" class="btn-reset">Reiniciar partida</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pokédex Detail Drawer Modal -->
+  <div id="dexDetailModal" class="modal-overlay hidden">
+    <div class="modal-box detail-box">
+      <button class="btn-close detail-close" data-close="dexDetailModal">✕</button>
+      <div id="dexDetailContent"></div>
+    </div>
+  </div>
+
+  <!-- 151 Completion Victory Modal -->
+  <div id="victoryModal" class="modal-overlay hidden">
+    <div class="modal-box victory-box">
+      <div class="trophy">🏆</div>
+      <h2>¡MAESTRO POKÉMON 64!</h2>
+      <p>¡Completaste los <strong>151 Pokémon</strong> de la primera generación en tu Pokédex!</p>
+      <div class="victory-stats" id="victoryStats"></div>
+      <div class="caught-actions">
+        <button class="btn-n64 btn-primary" data-close="victoryModal">▶ Seguir explorando</button>
+        <button id="btnVictoryDex" class="btn-n64 btn-secondary">📖 Ver Pokédex completa</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="data/pokemon.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/engine3d.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
