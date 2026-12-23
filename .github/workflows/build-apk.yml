@@ -1,1 +1,86 @@
+name: Compilar APK de Android
 
+on:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    name: Generar Pokemon64.apk
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar código del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Configurar Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Preparar archivos web en www/
+        run: |
+          rm -rf www
+          mkdir -p www
+          cp index.html styles.css manifest.json www/
+          cp -r data js www/
+          ls -la www
+
+      - name: Instalar Capacitor
+        run: npm install --no-audit --no-fund
+
+      - name: Generar proyecto nativo de Android
+        run: |
+          rm -rf android
+          npx cap add android
+          npx cap sync android
+
+      - name: Ajustar configuración de Android (pantalla y permiso Internet)
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if ! grep -q "android.permission.INTERNET" "$MANIFEST"; then
+            sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET" />\n    <application|' "$MANIFEST"
+          fi
+          STRINGS="android/app/src/main/res/values/strings.xml"
+          if [ -f "$STRINGS" ]; then
+            sed -i 's|<string name="app_name">.*</string>|<string name="app_name">Pokémon 64</string>|g' "$STRINGS"
+            sed -i 's|<string name="title_activity_main">.*</string>|<string name="title_activity_main">Pokémon 64</string>|g' "$STRINGS"
+          fi
+
+      - name: Compilar APK (Debug instalable)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Copiar APK final
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk Pokemon64.apk
+          ls -lh Pokemon64.apk
+
+      - name: Subir APK como Artifact descargable
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pokemon64-APK
+          path: Pokemon64.apk
+          retention-days: 90
+
+      - name: Publicar Release (solo si hay un tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Pokemon64.apk
