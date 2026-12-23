@@ -115,11 +115,9 @@
 
     <!-- Touch / On-Screen Controls -->
     <div id="touchControls" class="touch-controls">
-      <div class="dpad">
-        <button class="dpad-btn dpad-up" data-key="ArrowUp">▲</button>
-        <button class="dpad-btn dpad-left" data-key="ArrowLeft">◀</button>
-        <button class="dpad-btn dpad-right" data-key="ArrowRight">▶</button>
-        <button class="dpad-btn dpad-down" data-key="ArrowDown">▼</button>
+      <div id="joystickBase" class="joystick-base" aria-label="Joystick de movimiento">
+        <div class="joystick-ring"></div>
+        <div id="joystickKnob" class="joystick-knob"></div>
       </div>
       <div class="action-pad">
         <button class="pad-circle pad-jump" id="btnTouchJump">SALTAR</button>
